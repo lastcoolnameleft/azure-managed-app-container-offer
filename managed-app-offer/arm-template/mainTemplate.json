@@ -11,32 +11,8 @@
     },
     "clusterName": {
       "type": "string",
-      "defaultValue": "[concat('aks-', uniqueString(resourceGroup().id))]",
       "metadata": {
-        "description": "Name of the AKS cluster."
-      }
-    },
-    "kubernetesVersion": {
-      "type": "string",
-      "defaultValue": "1.32",
-      "metadata": {
-        "description": "Kubernetes version for the AKS cluster."
-      }
-    },
-    "nodeCount": {
-      "type": "int",
-      "defaultValue": 3,
-      "minValue": 1,
-      "maxValue": 50,
-      "metadata": {
-        "description": "Number of nodes in the AKS default node pool."
-      }
-    },
-    "nodeVmSize": {
-      "type": "string",
-      "defaultValue": "Standard_D4ds_v5",
-      "metadata": {
-        "description": "VM size for the AKS node pool."
+        "description": "Name of the existing AKS cluster where the extension will be installed."
       }
     },
     "redisName": {
@@ -117,9 +93,6 @@
     "aksSubnetId": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), variables('aksSubnetName'))]",
     "peSubnetName": "snet-pe",
     "peSubnetId": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('vnetName'), variables('peSubnetName'))]",
-    "aksManagedIdentityName": "[concat('id-', parameters('clusterName'))]",
-    "networkContributorRoleId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4d97b98b-1d4f-4787-a291-c67834d212e7')]",
-    "aksClusterId": "[resourceId('Microsoft.ContainerService/managedClusters', parameters('clusterName'))]",
     "redisFamily": "[if(equals(parameters('redisSku'), 'Premium'), 'P', 'C')]",
     "redisPrivateEndpointName": "[concat('pe-', parameters('redisName'))]",
     "redisPrivateDnsZoneName": "privatelink.redis.cache.windows.net",
@@ -130,12 +103,6 @@
     "clusterExtensionTypeName": "YOUR_PUBLISHER_ID.azure-vote"
   },
   "resources": [
-    {
-      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
-      "apiVersion": "2023-01-31",
-      "name": "[variables('aksManagedIdentityName')]",
-      "location": "[parameters('location')]"
-    },
     {
       "type": "Microsoft.Network/virtualNetworks",
       "apiVersion": "2023-09-01",
@@ -161,20 +128,6 @@
             }
           }
         ]
-      }
-    },
-    {
-      "type": "Microsoft.Network/virtualNetworks/subnets/providers/roleAssignments",
-      "apiVersion": "2022-04-01",
-      "name": "[concat(parameters('vnetName'), '/', variables('aksSubnetName'), '/Microsoft.Authorization/', guid(variables('aksSubnetId'), variables('aksManagedIdentityName'), variables('networkContributorRoleId')))]",
-      "dependsOn": [
-        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('aksManagedIdentityName'))]",
-        "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
-      ],
-      "properties": {
-        "roleDefinitionId": "[variables('networkContributorRoleId')]",
-        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('aksManagedIdentityName'))).principalId]",
-        "principalType": "ServicePrincipal"
       }
     },
     {
@@ -262,54 +215,10 @@
       }
     },
     {
-      "type": "Microsoft.ContainerService/managedClusters",
-      "apiVersion": "2024-01-01",
-      "name": "[parameters('clusterName')]",
-      "location": "[parameters('location')]",
-      "dependsOn": [
-        "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]",
-        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('aksManagedIdentityName'))]"
-      ],
-      "identity": {
-        "type": "UserAssigned",
-        "userAssignedIdentities": {
-          "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('aksManagedIdentityName'))]": {}
-        }
-      },
-      "properties": {
-        "kubernetesVersion": "[parameters('kubernetesVersion')]",
-        "dnsPrefix": "[parameters('clusterName')]",
-        "enableRBAC": true,
-        "agentPoolProfiles": [
-          {
-            "name": "system",
-            "count": "[parameters('nodeCount')]",
-            "vmSize": "[parameters('nodeVmSize')]",
-            "osType": "Linux",
-            "mode": "System",
-            "vnetSubnetID": "[variables('aksSubnetId')]",
-            "type": "VirtualMachineScaleSets",
-            "enableAutoScaling": false
-          }
-        ],
-        "networkProfile": {
-          "networkPlugin": "azure",
-          "serviceCidr": "10.1.0.0/16",
-          "dnsServiceIP": "10.1.0.10"
-        },
-        "addonProfiles": {
-          "azurepolicy": {
-            "enabled": true
-          }
-        }
-      }
-    },
-    {
       "type": "Microsoft.KubernetesConfiguration/extensions",
       "apiVersion": "2023-05-01",
       "name": "[variables('extensionResourceName')]",
       "dependsOn": [
-        "[variables('aksClusterId')]",
         "[resourceId('Microsoft.Cache/redis', parameters('redisName'))]"
       ],
       "scope": "[concat('Microsoft.ContainerService/managedClusters/', parameters('clusterName'))]",
@@ -343,10 +252,6 @@
     "aksClusterName": {
       "type": "string",
       "value": "[parameters('clusterName')]"
-    },
-    "aksClusterFqdn": {
-      "type": "string",
-      "value": "[reference(variables('aksClusterId')).fqdn]"
     },
     "redisHostName": {
       "type": "string",

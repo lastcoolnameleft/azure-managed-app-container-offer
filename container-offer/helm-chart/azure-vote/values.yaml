@@ -8,7 +8,7 @@ global:
       azureVoteFront:
         registry: thfalgoupartner.azurecr.io
         image: azure-vote-front
-        tag: "1.0.0"
+        tag: "1.0.1"
 
 replicaCount: 1
 
@@ -34,6 +34,12 @@ vote:
   value2: "Dogs"
   showHost: "false"
 
+# Redis configuration
+redis:
+  host: "azure-vote-back"
+  port: 6379
+  ssl: false
+  password: ""
 
 # Node selector
 nodeSelector:

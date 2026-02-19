@@ -71,8 +71,7 @@
     "plan-publisher": "YOUR_PUBLISHER_ID",
     "plan-offerID": "azure-vote-container-offer",
     "releaseTrain": "stable",
-    "clusterExtensionTypeName": "YOUR_PUBLISHER_ID.azure-vote",
-    "useExternalRedis": "[not(empty(parameters('redis_host')))]"
+    "clusterExtensionTypeName": "YOUR_PUBLISHER_ID.azure-vote"
   },
   "resources": [
     {
@@ -96,9 +95,9 @@
           "vote.title": "[parameters('vote_title')]",
           "vote.value1": "[parameters('vote_value1')]",
           "vote.value2": "[parameters('vote_value2')]",
-          "redis.host": "[if(variables('useExternalRedis'), parameters('redis_host'), 'azure-vote-back')]",
+          "redis.host": "[parameters('redis_host')]",
           "redis.port": "[parameters('redis_port')]",
-          "redis.ssl": "[parameters('redis_ssl')]",
+          "redis.ssl": "[parameters('redis_ssl')]"
         },
         "configurationProtectedSettings": {
           "redis.password": "[parameters('redis_password')]"
