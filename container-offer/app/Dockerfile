@@ -1,7 +1,7 @@
-FROM python:3.11-slim
+FROM python:3.11-alpine
 
-# Upgrade OS packages to fix known CVEs (util-linux CVE-2025-14104, ncurses CVE-2025-6141, zlib CVE-2026-27171, etc.)
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Upgrade OS packages to ensure latest security patches (Alpine uses musl libc, not glibc)
+RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/*
 
 WORKDIR /app
 

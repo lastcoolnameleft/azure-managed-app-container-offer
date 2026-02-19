@@ -1,4 +1,0 @@
-# CVE-2026-0861: glibc integer overflow in memalign (libc-bin)
-# Status: affected - no fix available in Debian repos as of 2026-02-19
-# Cannot be remediated until Debian releases a patched glibc package.
-CVE-2026-0861
